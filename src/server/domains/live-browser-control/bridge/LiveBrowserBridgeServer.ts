@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import type { Duplex } from 'node:stream';
 
 import {
   NetworkEventBuffer,
@@ -67,6 +68,7 @@ export class LiveBrowserBridgeServer {
   private readonly now: () => number;
   private readonly pending = new Map<string, PendingExecution>();
   private httpServer?: Server;
+  private wsServer?: Server;
 
   constructor(options: LiveBrowserBridgeServerOptions = {}) {
     this.host = options.host ?? process.env.LIVE_BROWSER_BRIDGE_HOST ?? '127.0.0.1';
@@ -125,6 +127,37 @@ export class LiveBrowserBridgeServer {
 
   unregisterClient(client: LiveBridgeClient): void {
     this.registry.unregisterClient(client);
+  }
+
+  get actualWsPort(): number {
+    const address = this.wsServer?.address();
+    return typeof address === 'object' && address ? address.port : this.wsPort;
+  }
+
+  startWsServer(): Promise<void> {
+    if (this.wsServer) return Promise.resolve();
+    this.wsServer = createServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/plain' });
+      response.end('live_browser_control websocket bridge');
+    });
+    this.wsServer.on('upgrade', (request, socket) => this.handleWsUpgrade(request, socket));
+    return new Promise((resolve, reject) => {
+      const onError = (error: Error): void => reject(error);
+      this.wsServer?.once('error', onError);
+      this.wsServer?.listen(this.wsPort, this.host, () => {
+        this.wsServer?.off('error', onError);
+        resolve();
+      });
+    });
+  }
+
+  async stopWsServer(): Promise<void> {
+    if (!this.wsServer) return;
+    const server = this.wsServer;
+    this.wsServer = undefined;
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
   }
 
   async handleLinkCommand(command: JsonObject): Promise<unknown> {
@@ -270,6 +303,79 @@ export class LiveBrowserBridgeServer {
         ...(Array.isArray(data.newTabs) ? { newTabs: data.newTabs } : {}),
       });
     else pending.reject(new Error(asString(data.error, 'unknown browser bridge error')));
+  }
+
+  private handleWsUpgrade(request: IncomingMessage, socket: Duplex): void {
+    const key = request.headers['sec-websocket-key'];
+    if (typeof key !== 'string') {
+      socket.destroy();
+      return;
+    }
+    const accept = createHash('sha1')
+      .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
+      .digest('base64');
+    socket.write(
+      [
+        'HTTP/1.1 101 Switching Protocols',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        `Sec-WebSocket-Accept: ${accept}`,
+        '',
+        '',
+      ].join('\r\n'),
+    );
+    const client: LiveBridgeClient = {
+      send: (message: string) => socket.write(this.encodeWsTextFrame(message)),
+    };
+    socket.on('data', (chunk) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
+      for (const message of this.decodeWsTextFrames(buffer))
+        this.handleExtensionMessage(message, client);
+    });
+    socket.on('close', () => this.unregisterClient(client));
+    socket.on('error', () => this.unregisterClient(client));
+  }
+
+  private encodeWsTextFrame(message: string): Buffer {
+    const body = Buffer.from(message, 'utf8');
+    if (body.length < 126) return Buffer.concat([Buffer.from([0x81, body.length]), body]);
+    const header = Buffer.alloc(4);
+    header[0] = 0x81;
+    header[1] = 126;
+    header.writeUInt16BE(body.length, 2);
+    return Buffer.concat([header, body]);
+  }
+
+  private decodeWsTextFrames(chunk: Buffer): string[] {
+    const messages: string[] = [];
+    let offset = 0;
+    while (offset + 2 <= chunk.length) {
+      const opcode = chunk[offset] ?? 0;
+      const second = chunk[offset + 1] ?? 0;
+      let length = second & 0x7f;
+      let headerLength = 2;
+      if (length === 126) {
+        if (offset + 4 > chunk.length) break;
+        length = chunk.readUInt16BE(offset + 2);
+        headerLength = 4;
+      } else if (length === 127) {
+        break;
+      }
+      const masked = (second & 0x80) !== 0;
+      const maskLength = masked ? 4 : 0;
+      const frameStart = offset + headerLength + maskLength;
+      const frameEnd = frameStart + length;
+      if (frameEnd > chunk.length) break;
+      if ((opcode & 0x0f) === 0x8) break;
+      const body = Buffer.from(chunk.subarray(frameStart, frameEnd));
+      if (masked) {
+        const mask = chunk.subarray(offset + headerLength, offset + headerLength + 4);
+        for (let i = 0; i < body.length; i += 1) body[i] = (body[i] ?? 0) ^ (mask[i % 4] ?? 0);
+      }
+      if ((opcode & 0x0f) === 0x1) messages.push(body.toString('utf8'));
+      offset = frameEnd;
+    }
+    return messages;
   }
 
   private async handleHttpRequest(

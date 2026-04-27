@@ -34,6 +34,7 @@ const manifest = {
     ],
     priority: 95,
     tools: [
+      'live_browser_extension_path',
       'live_browser_status',
       'live_browser_list_tabs',
       'live_browser_execute_js',
@@ -42,6 +43,11 @@ const manifest = {
     hint: 'Live browser control: use the user current Chrome session through the extension bridge.',
   },
   registrations: [
+    {
+      tool: t('live_browser_extension_path'),
+      domain: DOMAIN,
+      bind: b((h, a) => Promise.resolve(h.handleExtensionPath(a))),
+    },
     { tool: t('live_browser_status'), domain: DOMAIN, bind: b((h, a) => h.handleStatus(a)) },
     { tool: t('live_browser_list_tabs'), domain: DOMAIN, bind: b((h, a) => h.handleListTabs(a)) },
     { tool: t('live_browser_switch_tab'), domain: DOMAIN, bind: b((h, a) => h.handleSwitchTab(a)) },

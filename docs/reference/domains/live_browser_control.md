@@ -22,6 +22,7 @@
 
 ## 代表工具
 
+- `live_browser_extension_path` — 返回 live browser control 的本地未打包 Chrome 扩展目录路径。
 - `live_browser_status` — 待补充中文：Return status for the live real-Chrome bridge and active Network monitors.
 - `live_browser_list_tabs` — 待补充中文：List scriptable tabs from the live user Chrome session.
 - `live_browser_switch_tab` — 待补充中文：Switch/focus a real Chrome tab by tab id.
@@ -31,12 +32,12 @@
 - `live_browser_cdp_batch` — 待补充中文：Run a batch of live Chrome bridge commands.
 - `live_browser_get_cookies` — 待补充中文：Read cookies for the current or specified live Chrome tab.
 - `live_browser_network_monitor` — 待补充中文：Start/stop/status persistent CDP Network monitoring in the live Chrome bridge.
-- `live_browser_network_events` — 待补充中文：Read buffered live Chrome Network events captured by the bridge.
 
-## 工具清单（11）
+## 工具清单（12）
 
 | 工具 | 说明 |
 | --- | --- |
+| `live_browser_extension_path` | 返回 live browser control 的本地未打包 Chrome 扩展目录路径。 |
 | `live_browser_status` | 待补充中文：Return status for the live real-Chrome bridge and active Network monitors. |
 | `live_browser_list_tabs` | 待补充中文：List scriptable tabs from the live user Chrome session. |
 | `live_browser_switch_tab` | 待补充中文：Switch/focus a real Chrome tab by tab id. |

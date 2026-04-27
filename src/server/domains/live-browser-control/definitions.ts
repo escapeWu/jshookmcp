@@ -2,6 +2,9 @@ import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { tool } from '@server/registry/tool-builder';
 
 export const liveBrowserControlTools: Tool[] = [
+  tool('live_browser_extension_path', (t) =>
+    t.desc('Return the local unpacked Chrome extension path for live browser control.').readOnly(),
+  ),
   tool('live_browser_status', (t) =>
     t.desc('Return status for the live real-Chrome bridge and active Network monitors.').readOnly(),
   ),

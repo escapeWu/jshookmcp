@@ -45,6 +45,7 @@
   },
   "files": [
     "dist",
+    "chrome-extension",
     "workflows",
     "src/native/scripts",
     "scripts/postinstall.cjs"

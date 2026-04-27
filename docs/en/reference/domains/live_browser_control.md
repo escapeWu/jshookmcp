@@ -22,6 +22,7 @@ Live browser control domain for the user current real Chrome session, preserving
 
 ## Representative tools
 
+- `live_browser_extension_path` — Return the local unpacked Chrome extension path for live browser control.
 - `live_browser_status` — Return status for the live real-Chrome bridge and active Network monitors.
 - `live_browser_list_tabs` — List scriptable tabs from the live user Chrome session.
 - `live_browser_switch_tab` — Switch/focus a real Chrome tab by tab id.
@@ -31,12 +32,12 @@ Live browser control domain for the user current real Chrome session, preserving
 - `live_browser_cdp_batch` — Run a batch of live Chrome bridge commands.
 - `live_browser_get_cookies` — Read cookies for the current or specified live Chrome tab.
 - `live_browser_network_monitor` — Start/stop/status persistent CDP Network monitoring in the live Chrome bridge.
-- `live_browser_network_events` — Read buffered live Chrome Network events captured by the bridge.
 
-## Full tool list (11)
+## Full tool list (12)
 
 | Tool | Description |
 | --- | --- |
+| `live_browser_extension_path` | Return the local unpacked Chrome extension path for live browser control. |
 | `live_browser_status` | Return status for the live real-Chrome bridge and active Network monitors. |
 | `live_browser_list_tabs` | List scriptable tabs from the live user Chrome session. |
 | `live_browser_switch_tab` | Switch/focus a real Chrome tab by tab id. |

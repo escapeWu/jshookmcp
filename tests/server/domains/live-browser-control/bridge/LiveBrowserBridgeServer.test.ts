@@ -109,4 +109,17 @@ describe('LiveBrowserBridgeServer compatible /link command handling', () => {
       events: [],
     });
   });
+
+  it('starts a WebSocket endpoint on the configured host and reports the actual port', async () => {
+    const bridge = new LiveBrowserBridgeServer({
+      wsPort: 0,
+      idFactory: () => 'ws-exec-1',
+      now: () => 1000,
+    });
+
+    await bridge.startWsServer();
+
+    expect(bridge.actualWsPort).toBeGreaterThan(0);
+    await bridge.stopWsServer();
+  });
 });

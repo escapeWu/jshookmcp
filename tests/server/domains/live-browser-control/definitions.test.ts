@@ -8,6 +8,7 @@ describe('live_browser_control definitions', () => {
 
     expect(names).toEqual(
       new Set([
+        'live_browser_extension_path',
         'live_browser_status',
         'live_browser_list_tabs',
         'live_browser_switch_tab',

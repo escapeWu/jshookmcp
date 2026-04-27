@@ -90,4 +90,15 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
     });
     expect(result).toMatchObject({ success: true, status: 'ok', total_events: 7 });
   });
+
+  it('returns the packaged Chrome extension path', async () => {
+    const handlers = new LiveBrowserControlHandlers({});
+
+    const result = await handlers.handleExtensionPath({});
+
+    expect(result).toMatchObject({ success: true });
+    expect(result.extensionPath).toEqual(
+      expect.stringMatching(/chrome-extension[/\\]live-browser-control$/),
+    );
+  });
 });

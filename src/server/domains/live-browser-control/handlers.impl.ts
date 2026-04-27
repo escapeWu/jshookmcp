@@ -1,4 +1,5 @@
 import { LiveBrowserBridgeServer } from '@server/domains/live-browser-control/bridge/LiveBrowserBridgeServer';
+import { getLiveBrowserExtensionPath } from '@server/domains/live-browser-control/extension-path';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -42,6 +43,10 @@ function fail(error: string): Record<string, unknown> {
 }
 
 export class LiveBrowserControlHandlers {
+  handleExtensionPath(_args: Record<string, unknown>): Record<string, unknown> {
+    return ok({ extensionPath: getLiveBrowserExtensionPath() });
+  }
+
   private readonly fetchImpl: FetchLike;
   private readonly defaultBridgeUrl?: string;
   private readonly bridgeServer: LinkCommandBridge;

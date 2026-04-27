@@ -449,5 +449,6 @@
   "live_browser_network_monitor": "待补充中文：Start/stop/status persistent CDP Network monitoring in the live Chrome bridge.",
   "live_browser_network_events": "待补充中文：Read buffered live Chrome Network events captured by the bridge.",
   "live_browser_network_clear": "待补充中文：Clear buffered live Chrome Network events.",
-  "network_agent_browser_bridge": "待补充中文：Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state."
+  "network_agent_browser_bridge": "待补充中文：Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state.",
+  "live_browser_extension_path": "返回 live browser control 的本地未打包 Chrome 扩展目录路径。"
 }
