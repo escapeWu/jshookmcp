@@ -95,6 +95,11 @@ const manifest: DomainManifest<typeof DEP_KEY, H, typeof DOMAIN> = {
     },
     { tool: t('network_get_stats'), domain: DOMAIN, bind: b((h, a) => h.handleNetworkGetStats(a)) },
     {
+      tool: t('network_agent_browser_bridge'),
+      domain: DOMAIN,
+      bind: b((h, a) => h.handleNetworkAgentBrowserBridge(a)),
+    },
+    {
       tool: t('performance_get_metrics'),
       domain: DOMAIN,
       bind: b((h, a) => h.handlePerformanceGetMetrics(a)),

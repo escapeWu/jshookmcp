@@ -134,6 +134,37 @@ export const advancedTools: Tool[] = [
   tool('network_get_stats', (t) =>
     t.desc('Get network statistics (total requests, response count, error rate, timing)').query(),
   ),
+  tool('network_agent_browser_bridge', (t) =>
+    t
+      .desc(
+        'Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state.',
+      )
+      .enum('action', ['start', 'stop', 'status', 'events', 'clear'], 'Bridge action')
+      .string(
+        'bridgeUrl',
+        'agent-browser bridge URL, default from AGENT_BROWSER_BRIDGE_URL or http://127.0.0.1:18766',
+      )
+      .number('tabId', 'Chrome tab/session id from agent-browser list_tabs')
+      .string('sessionId', 'Chrome tab/session id as string')
+      .boolean(
+        'captureBodies',
+        'Capture response bodies via CDP Network.getResponseBody when loadingFinished fires',
+        { default: true },
+      )
+      .number('maxBodyChars', 'Maximum response body chars to retain per responseBody event', {
+        default: 200000,
+        minimum: 1024,
+        maximum: 20000000,
+      })
+      .number('limit', 'Maximum captured events to return for action=events', {
+        default: 1000,
+        minimum: 1,
+        maximum: 20000,
+      })
+      .string('event', 'Filter action=events by exact event name, e.g. Network.requestWillBeSent')
+      .string('urlPattern', 'Filter action=events by URL substring')
+      .required('action'),
+  ),
   tool('performance_get_metrics', (t) =>
     t
       .desc('Get page performance metrics (Web Vitals: FCP, LCP, FID, CLS)')

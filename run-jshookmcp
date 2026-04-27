@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /Users/shancw/.hermes/mcp-servers/jshookmcp
+exec /Users/shancw/.nvm/versions/node/v24.13.0/bin/node /Users/shancw/.hermes/mcp-servers/jshookmcp/dist/index.mjs

@@ -30,11 +30,11 @@ Request capture, response extraction, HAR export, safe replay, and performance t
 - `network_get_requests` — Get captured network requests. Large results (>25KB) automatically return a summary with detailId.
 - `network_get_response_body` — Get response body for a specific request. Auto-truncates responses >100KB. Use returnSummary=true for large files.
 - `network_get_stats` — Get network statistics (total requests, response count, error rate, timing)
+- `network_agent_browser_bridge` — Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state.
 - `performance_get_metrics` — Get page performance metrics (Web Vitals: FCP, LCP, FID, CLS)
 - `performance_coverage` — Start or stop JavaScript and CSS code coverage recording
-- `performance_take_heap_snapshot` — Take a V8 heap memory snapshot
 
-## Full tool list (27)
+## Full tool list (28)
 
 | Tool | Description |
 | --- | --- |
@@ -45,6 +45,7 @@ Request capture, response extraction, HAR export, safe replay, and performance t
 | `network_get_requests` | Get captured network requests. Large results (&gt;25KB) automatically return a summary with detailId. |
 | `network_get_response_body` | Get response body for a specific request. Auto-truncates responses &gt;100KB. Use returnSummary=true for large files. |
 | `network_get_stats` | Get network statistics (total requests, response count, error rate, timing) |
+| `network_agent_browser_bridge` | Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state. |
 | `performance_get_metrics` | Get page performance metrics (Web Vitals: FCP, LCP, FID, CLS) |
 | `performance_coverage` | Start or stop JavaScript and CSS code coverage recording |
 | `performance_take_heap_snapshot` | Take a V8 heap memory snapshot |

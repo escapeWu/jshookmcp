@@ -437,5 +437,17 @@
   "console_get_exceptions": "获取页面中已捕获的未处理异常。",
   "process_check_debug_port": "检查目标进程是否已开启可用于 CDP 附加的调试端口。",
   "state_board": "统一的共享状态板，用于跨 Agent 的键值协调。",
-  "camoufox_geolocation": "根据 locale 获取地理定位数据（经纬度、精度），可选通过代理查询公网 IP。需要 camoufox-js。"
+  "camoufox_geolocation": "根据 locale 获取地理定位数据（经纬度、精度），可选通过代理查询公网 IP。需要 camoufox-js。",
+  "live_browser_status": "待补充中文：Return status for the live real-Chrome bridge and active Network monitors.",
+  "live_browser_list_tabs": "待补充中文：List scriptable tabs from the live user Chrome session.",
+  "live_browser_switch_tab": "待补充中文：Switch/focus a real Chrome tab by tab id.",
+  "live_browser_open_url": "待补充中文：Open or navigate the live browser to a URL.",
+  "live_browser_execute_js": "待补充中文：Execute JavaScript in the live user Chrome tab.",
+  "live_browser_cdp_command": "待补充中文：Run one Chrome DevTools Protocol command against a live Chrome tab.",
+  "live_browser_cdp_batch": "待补充中文：Run a batch of live Chrome bridge commands.",
+  "live_browser_get_cookies": "待补充中文：Read cookies for the current or specified live Chrome tab.",
+  "live_browser_network_monitor": "待补充中文：Start/stop/status persistent CDP Network monitoring in the live Chrome bridge.",
+  "live_browser_network_events": "待补充中文：Read buffered live Chrome Network events captured by the bridge.",
+  "live_browser_network_clear": "待补充中文：Clear buffered live Chrome Network events.",
+  "network_agent_browser_bridge": "待补充中文：Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state."
 }

@@ -28,6 +28,7 @@ The following tool domains are available:
 | `graphql` | GraphQL | workflow, full | GraphQL discovery, extraction, replay, and introspection tooling. |
 | `hooks` | Hooks | full | AI hook generation, injection, export, and built-in/custom preset management. |
 | `instrumentation` | Instrumentation | full | Unified instrumentation-session domain that groups hooks, intercepts, traces, and artifacts into a queryable session. |
+| `live_browser_control` | Live Browser Control | workflow, full | Live browser control domain for the user current real Chrome session, preserving login state while exposing JS, CDP, and Network event capture. |
 | `macro` | Macro | full | Sub-agent macro orchestration domain that chains multiple tool calls into reusable macro workflows. |
 | `maintenance` | Maintenance | workflow, full | Operations and maintenance domain covering cache hygiene, token budget, environment diagnostics, artifact cleanup, and extension management. |
 | `memory` | Memory | full | Memory analysis domain for native scans, pointer-chain discovery, structure inference, and breakpoint-based observation. |

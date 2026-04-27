@@ -30,11 +30,11 @@
 - `network_get_requests` — 查看已捕获的网络请求。数据量大时仅返回摘要，可通过 get_detailed_data 获取完整内容。
 - `network_get_response_body` — 查看某个请求的响应内容；大响应会自动截断或摘要化。
 - `network_get_stats` — 查看网络流量统计，包括请求量、响应量、错误率与时序信息。
+- `network_agent_browser_bridge` — 待补充中文：Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state.
 - `performance_get_metrics` — 查看页面性能指标，如 FCP、LCP、FID、CLS。
 - `performance_coverage` — 开始或停止 JavaScript 与 CSS 代码覆盖率录制。
-- `performance_take_heap_snapshot` — 采集一份 V8 堆内存快照。
 
-## 工具清单（27）
+## 工具清单（28）
 
 | 工具 | 说明 |
 | --- | --- |
@@ -45,6 +45,7 @@
 | `network_get_requests` | 查看已捕获的网络请求。数据量大时仅返回摘要，可通过 get_detailed_data 获取完整内容。 |
 | `network_get_response_body` | 查看某个请求的响应内容；大响应会自动截断或摘要化。 |
 | `network_get_stats` | 查看网络流量统计，包括请求量、响应量、错误率与时序信息。 |
+| `network_agent_browser_bridge` | 待补充中文：Use an already-running agent-browser-mcp bridge as the real Chrome Network event backend. Actions: start/stop/status/events/clear. This preserves the user current Chrome session and login state. |
 | `performance_get_metrics` | 查看页面性能指标，如 FCP、LCP、FID、CLS。 |
 | `performance_coverage` | 开始或停止 JavaScript 与 CSS 代码覆盖率录制。 |
 | `performance_take_heap_snapshot` | 采集一份 V8 堆内存快照。 |

@@ -22,6 +22,7 @@ import { ConsoleHandlers } from './handlers/console-handlers';
 import { ReplayHandlers } from './handlers/replay-handlers';
 import { InterceptHandlers } from './handlers/intercept-handlers';
 import { RawHandlers } from './handlers/raw-handlers';
+import { AgentBrowserBridgeHandlers } from './handlers/agent-browser-bridge-handlers';
 
 export class AdvancedToolHandlers {
   protected collector: CodeCollector;
@@ -37,6 +38,7 @@ export class AdvancedToolHandlers {
   private replay: ReplayHandlers;
   private intercept: InterceptHandlers;
   private raw: RawHandlers;
+  private agentBrowser: AgentBrowserBridgeHandlers;
 
   constructor(
     collector: CodeCollector,
@@ -56,6 +58,7 @@ export class AdvancedToolHandlers {
     this.replay = new ReplayHandlers({ consoleMonitor });
     this.intercept = new InterceptHandlers({ consoleMonitor, eventBus });
     this.raw = new RawHandlers(eventBus);
+    this.agentBrowser = new AgentBrowserBridgeHandlers();
   }
 
   protected getPerformanceMonitor(): PerformanceMonitor {
@@ -75,6 +78,8 @@ export class AdvancedToolHandlers {
   handleNetworkGetResponseBody = (args: Record<string, unknown>) =>
     this.core.handleNetworkGetResponseBody(args);
   handleNetworkGetStats = (args: Record<string, unknown>) => this.core.handleNetworkGetStats(args);
+  handleNetworkAgentBrowserBridge = (args: Record<string, unknown>) =>
+    this.agentBrowser.handleAgentBrowserBridge(args);
 
   // ── Performance ──
 

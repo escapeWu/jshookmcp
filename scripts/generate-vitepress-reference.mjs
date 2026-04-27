@@ -91,6 +91,26 @@ const META = {
     ],
     enCombos: ['browser + network', 'browser + hooks', 'browser + workflow'],
   },
+  live_browser_control: {
+    zhTitle: 'Live Browser Control',
+    zhSummary:
+      '连接用户当前真实 Chrome 会话的实时浏览器控制域，保留登录态并提供 JS/CDP/Network 事件能力。',
+    zhScenarios: [
+      '复用当前 Chrome 登录态',
+      '真实标签页 JS/CDP 控制',
+      '持久 Network 事件与响应体捕获',
+    ],
+    zhCombos: ['live_browser_control + network', 'live_browser_control + debugger'],
+    enTitle: 'Live Browser Control',
+    enSummary:
+      'Live browser control domain for the user current real Chrome session, preserving login state while exposing JS, CDP, and Network event capture.',
+    enScenarios: [
+      'Reuse the current Chrome login state',
+      'Control real tabs through JS and CDP',
+      'Capture persistent Network events and response bodies',
+    ],
+    enCombos: ['live_browser_control + network', 'live_browser_control + debugger'],
+  },
   coordination: {
     zhTitle: 'Coordination',
     zhSummary: '用于会话洞察记录与 MCP Task Handoff 的协调域，衔接大语言模型的规划与执行。',
