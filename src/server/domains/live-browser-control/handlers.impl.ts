@@ -1,11 +1,25 @@
+import { LiveBrowserBridgeServer } from '@server/domains/live-browser-control/bridge/LiveBrowserBridgeServer';
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 type BridgeAction = 'start' | 'stop' | 'status' | 'events' | 'clear';
 
+type LinkCommandBridge = {
+  handleLinkCommand(command: Record<string, unknown>): Promise<unknown>;
+};
+
 type BridgeOptions = {
   bridgeUrl?: string;
   fetchImpl?: FetchLike;
+  bridgeServer?: LinkCommandBridge;
 };
+
+let defaultBridgeServer: LiveBrowserBridgeServer | undefined;
+
+function getDefaultBridgeServer(): LiveBrowserBridgeServer {
+  defaultBridgeServer ??= new LiveBrowserBridgeServer();
+  return defaultBridgeServer;
+}
 
 function asString(value: unknown, fallback: string): string {
   return typeof value === 'string' && value.length > 0 ? value : fallback;
@@ -29,26 +43,33 @@ function fail(error: string): Record<string, unknown> {
 
 export class LiveBrowserControlHandlers {
   private readonly fetchImpl: FetchLike;
-  private readonly defaultBridgeUrl: string;
+  private readonly defaultBridgeUrl?: string;
+  private readonly bridgeServer: LinkCommandBridge;
 
   constructor(options: BridgeOptions = {}) {
     this.fetchImpl = options.fetchImpl ?? fetch;
-    this.defaultBridgeUrl = (
-      options.bridgeUrl ||
-      process.env.AGENT_BROWSER_BRIDGE_URL ||
-      'http://127.0.0.1:18766'
-    ).replace(/\/+$/, '');
+    this.defaultBridgeUrl = (options.bridgeUrl || process.env.AGENT_BROWSER_BRIDGE_URL)?.replace(
+      /\/+$/,
+      '',
+    );
+    this.bridgeServer = options.bridgeServer ?? getDefaultBridgeServer();
   }
 
-  private bridgeUrl(args: Record<string, unknown>): string {
-    return asString(args.bridgeUrl, this.defaultBridgeUrl).replace(/\/+$/, '');
+  private bridgeUrl(args: Record<string, unknown>): string | undefined {
+    const url = asString(args.bridgeUrl, this.defaultBridgeUrl ?? '');
+    return url ? url.replace(/\/+$/, '') : undefined;
   }
 
   private async postRaw(
     args: Record<string, unknown>,
     payload: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const res = await this.fetchImpl(`${this.bridgeUrl(args)}/link`, {
+    const bridgeUrl = this.bridgeUrl(args);
+    if (!bridgeUrl) {
+      const body = (await this.bridgeServer.handleLinkCommand(payload)) as Record<string, unknown>;
+      return ok(body);
+    }
+    const res = await this.fetchImpl(`${bridgeUrl}/link`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(payload),

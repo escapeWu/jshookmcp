@@ -75,4 +75,19 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
       error: 'Invalid network monitor action: explode',
     });
   });
+
+  it('uses an injected in-process bridge when no bridgeUrl is provided', async () => {
+    const bridgeServer = {
+      handleLinkCommand: vi.fn().mockResolvedValue({ status: 'ok', total_events: 7 }),
+    };
+    const handlers = new LiveBrowserControlHandlers({ bridgeServer });
+
+    const result = await handlers.handleStatus({});
+
+    expect(bridgeServer.handleLinkCommand).toHaveBeenCalledWith({
+      cmd: 'network_monitor',
+      action: 'status',
+    });
+    expect(result).toMatchObject({ success: true, status: 'ok', total_events: 7 });
+  });
 });
