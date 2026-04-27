@@ -3,7 +3,7 @@
 import { MCPServer } from '@server/MCPServer';
 import { getConfig, validateConfig } from '@utils/config';
 import { logger } from '@utils/logger';
-import { initRegistry } from '@server/registry/index';
+import { initRegistry, ensureDomainLoaded } from '@server/registry/index';
 import { resolveCliFastPath } from '@utils/cliFastPath';
 import {
   cleanupArtifacts,
@@ -113,6 +113,10 @@ export async function main(): Promise<void> {
         : 'search';
     await initRegistry(profile);
     const server = new MCPServer(config);
+    if (profile === 'workflow' || profile === 'full') {
+      const liveBrowserManifest = await ensureDomainLoaded('live_browser_control');
+      await liveBrowserManifest?.ensure(server);
+    }
     const stopArtifactRetentionScheduler = startArtifactRetentionScheduler();
     const recoveryWindowMs = Math.max(1000, RUNTIME_ERROR_WINDOW_MS);
     const maxRecoverableErrors = Math.max(1, RUNTIME_ERROR_THRESHOLD);

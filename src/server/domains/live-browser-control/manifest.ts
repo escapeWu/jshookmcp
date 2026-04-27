@@ -16,6 +16,7 @@ async function ensure(ctx: MCPServerContext): Promise<H> {
   const { LiveBrowserControlHandlers } =
     await import('@server/domains/live-browser-control/handlers');
   const handlers = new LiveBrowserControlHandlers();
+  await handlers.startBridgeServers();
   ctx.setDomainInstance(DEP_KEY, handlers);
   return handlers;
 }

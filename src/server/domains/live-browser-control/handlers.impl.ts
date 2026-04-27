@@ -1,5 +1,7 @@
 import { LiveBrowserBridgeServer } from '@server/domains/live-browser-control/bridge/LiveBrowserBridgeServer';
 import { getLiveBrowserExtensionPath } from '@server/domains/live-browser-control/extension-path';
+import { asJsonResponse } from '@server/domains/shared/response';
+import type { ToolResponse } from '@server/types';
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -7,6 +9,8 @@ type BridgeAction = 'start' | 'stop' | 'status' | 'events' | 'clear';
 
 type LinkCommandBridge = {
   handleLinkCommand(command: Record<string, unknown>): Promise<unknown>;
+  startWsServer?: () => Promise<void>;
+  startHttpServer?: () => Promise<void>;
 };
 
 type BridgeOptions = {
@@ -34,21 +38,40 @@ function asBool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-function ok(payload: Record<string, unknown>): Record<string, unknown> {
-  return { success: true, ...payload };
+function isAddressInUse(error: unknown): boolean {
+  return Boolean(
+    error &&
+    typeof error === 'object' &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 'EADDRINUSE',
+  );
 }
 
-function fail(error: string): Record<string, unknown> {
-  return { success: false, error };
+function defaultBridgeHttpUrl(): string {
+  const host = process.env.LIVE_BROWSER_BRIDGE_HOST ?? '127.0.0.1';
+  const port = process.env.LIVE_BROWSER_HTTP_PORT ?? '18766';
+  return `http://${host}:${port}`;
+}
+
+function ok(payload: unknown): ToolResponse {
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    return asJsonResponse({ success: true, ...(payload as Record<string, unknown>) });
+  }
+  return asJsonResponse({ success: true, result: payload });
+}
+
+function fail(error: string): ToolResponse {
+  return asJsonResponse({ success: false, error });
 }
 
 export class LiveBrowserControlHandlers {
-  handleExtensionPath(_args: Record<string, unknown>): Record<string, unknown> {
+  handleExtensionPath(_args: Record<string, unknown>): ToolResponse {
     return ok({ extensionPath: getLiveBrowserExtensionPath() });
   }
 
   private readonly fetchImpl: FetchLike;
   private readonly defaultBridgeUrl?: string;
+  private activeBridgeUrl?: string;
   private readonly bridgeServer: LinkCommandBridge;
 
   constructor(options: BridgeOptions = {}) {
@@ -57,18 +80,30 @@ export class LiveBrowserControlHandlers {
       /\/+$/,
       '',
     );
+    this.activeBridgeUrl = this.defaultBridgeUrl;
     this.bridgeServer = options.bridgeServer ?? getDefaultBridgeServer();
   }
 
+  async startBridgeServers(): Promise<void> {
+    if (this.activeBridgeUrl) return;
+    try {
+      await this.bridgeServer.startWsServer?.();
+      await this.bridgeServer.startHttpServer?.();
+    } catch (error) {
+      if (!isAddressInUse(error)) throw error;
+      this.activeBridgeUrl = defaultBridgeHttpUrl();
+    }
+  }
+
   private bridgeUrl(args: Record<string, unknown>): string | undefined {
-    const url = asString(args.bridgeUrl, this.defaultBridgeUrl ?? '');
+    const url = asString(args.bridgeUrl, this.activeBridgeUrl ?? '');
     return url ? url.replace(/\/+$/, '') : undefined;
   }
 
   private async postRaw(
     args: Record<string, unknown>,
     payload: Record<string, unknown>,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<ToolResponse> {
     const bridgeUrl = this.bridgeUrl(args);
     if (!bridgeUrl) {
       const body = (await this.bridgeServer.handleLinkCommand(payload)) as Record<string, unknown>;
@@ -90,7 +125,7 @@ export class LiveBrowserControlHandlers {
   private async postLink(
     args: Record<string, unknown>,
     action: BridgeAction,
-  ): Promise<Record<string, unknown>> {
+  ): Promise<ToolResponse> {
     const payload: Record<string, unknown> = { cmd: 'network_monitor', action };
     if (args.tabId !== undefined) payload.tabId = args.tabId;
     if (args.sessionId !== undefined) payload.sessionId = args.sessionId;
@@ -102,7 +137,7 @@ export class LiveBrowserControlHandlers {
     return this.postRaw(args, payload);
   }
 
-  async handleStatus(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleStatus(args: Record<string, unknown>): Promise<ToolResponse> {
     try {
       return await this.postLink(args, 'status');
     } catch (error) {
@@ -110,7 +145,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleNetworkMonitor(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleNetworkMonitor(args: Record<string, unknown>): Promise<ToolResponse> {
     const action = asString(args.action, 'status');
     if (!['start', 'stop', 'status'].includes(action)) {
       return fail(`Invalid network monitor action: ${action}`);
@@ -122,7 +157,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleNetworkEvents(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleNetworkEvents(args: Record<string, unknown>): Promise<ToolResponse> {
     try {
       return await this.postLink(args, 'events');
     } catch (error) {
@@ -130,7 +165,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleNetworkClear(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleNetworkClear(args: Record<string, unknown>): Promise<ToolResponse> {
     try {
       return await this.postLink(args, 'clear');
     } catch (error) {
@@ -138,7 +173,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleListTabs(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleListTabs(args: Record<string, unknown>): Promise<ToolResponse> {
     try {
       return await this.postRaw(args, { cmd: 'get_all_sessions' });
     } catch (error) {
@@ -146,7 +181,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleExecuteJs(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleExecuteJs(args: Record<string, unknown>): Promise<ToolResponse> {
     try {
       return await this.postRaw(args, {
         cmd: 'execute_js',
@@ -159,7 +194,7 @@ export class LiveBrowserControlHandlers {
     }
   }
 
-  async handleSwitchTab(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleSwitchTab(args: Record<string, unknown>): Promise<ToolResponse> {
     return this.handleExecuteJs({
       ...args,
       sessionId: args.tabId,
@@ -167,7 +202,7 @@ export class LiveBrowserControlHandlers {
     });
   }
 
-  async handleOpenUrl(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleOpenUrl(args: Record<string, unknown>): Promise<ToolResponse> {
     const url = asString(args.url, '');
     if (!url) return fail('url is required');
     const code =
@@ -177,7 +212,7 @@ export class LiveBrowserControlHandlers {
     return this.handleExecuteJs({ ...args, code });
   }
 
-  async handleCdpCommand(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleCdpCommand(args: Record<string, unknown>): Promise<ToolResponse> {
     return this.handleExecuteJs({
       ...args,
       sessionId: args.sessionId ?? args.tabId,
@@ -190,7 +225,7 @@ export class LiveBrowserControlHandlers {
     });
   }
 
-  async handleCdpBatch(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleCdpBatch(args: Record<string, unknown>): Promise<ToolResponse> {
     return this.handleExecuteJs({
       ...args,
       sessionId: args.sessionId ?? args.tabId,
@@ -198,7 +233,7 @@ export class LiveBrowserControlHandlers {
     });
   }
 
-  async handleGetCookies(args: Record<string, unknown>): Promise<Record<string, unknown>> {
+  async handleGetCookies(args: Record<string, unknown>): Promise<ToolResponse> {
     return this.handleExecuteJs({
       ...args,
       sessionId: args.sessionId ?? args.tabId,

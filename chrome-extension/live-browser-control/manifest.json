@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "TMWD CDP Bridge",
+  "name": "🐾 YuzuLink",
   "version": "2.0",
-  "description": "Cookie viewer + CDP bridge",
+  "description": "A tiny neko familiar connecting your browser to Hermes",
   "permissions": [
     "cookies",
     "tabs",
@@ -34,6 +34,18 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "TMWD CDP Bridge"
+    "default_title": "🐾 YuzuLink",
+    "default_icon": {
+      "16": "icons/yuzulink-16.png",
+      "32": "icons/yuzulink-32.png",
+      "48": "icons/yuzulink-48.png",
+      "128": "icons/yuzulink-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/yuzulink-16.png",
+    "32": "icons/yuzulink-32.png",
+    "48": "icons/yuzulink-48.png",
+    "128": "icons/yuzulink-128.png"
   }
 }

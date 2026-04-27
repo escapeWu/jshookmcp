@@ -1,19 +1,61 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8">
-<style>
-body{width:420px;max-height:500px;margin:0;padding:8px;font:12px monospace;background:#1e1e1e;color:#d4d4d4;overflow-y:auto}
-h3{margin:4px 0;color:#569cd6}
-button{background:#264f78;color:#fff;border:none;padding:4px 12px;cursor:pointer;border-radius:3px;margin-bottom:6px}
-button:hover{background:#37699e}
-pre{white-space:pre-wrap;word-break:break-all;margin:0;padding:6px;background:#252526;border-radius:3px;max-height:420px;overflow-y:auto}
-</style>
+  <meta charset="utf-8">
+  <title>🐾 YuzuLink</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101419;--card:#171d25;--muted:#8b98a8;--text:#e8eef7;--line:#293241;--ok:#39d98a;--warn:#ffcc66;--bad:#ff6b6b;--blue:#66aaff}
+    *{box-sizing:border-box}
+    body{width:520px;height:640px;margin:0;background:var(--bg);color:var(--text);font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden}
+    header{padding:14px 16px 10px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#151c26,#101419)}
+    h1{font:700 16px/1.2 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;margin:0 0 8px}
+    .status-row{display:flex;align-items:center;gap:8px;color:var(--muted)}
+    .dot{width:10px;height:10px;border-radius:999px;background:var(--muted);box-shadow:0 0 16px currentColor}
+    .dot.connected{background:var(--ok);color:var(--ok)}
+    .dot.connecting{background:var(--warn);color:var(--warn)}
+    .dot.error,.dot.disconnected,.dot.closed{background:var(--bad);color:var(--bad)}
+    .toolbar{display:flex;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+    button{border:1px solid #36506f;background:#1c2b3c;color:var(--text);border-radius:8px;padding:6px 10px;cursor:pointer;font:12px system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+    button:hover{background:#263c55}
+    main{height:536px;overflow:auto;padding:12px 16px 16px}
+    section{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}
+    h2{font:700 12px system-ui,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;margin:0;padding:9px 11px;border-bottom:1px solid var(--line);color:#cfe3ff}
+    .grid{display:grid;grid-template-columns:138px 1fr;gap:6px 10px;padding:11px}
+    .k{color:var(--muted)}
+    .v{color:var(--text);word-break:break-all}
+    .list{max-height:190px;overflow:auto;padding:6px 0}
+    .item{padding:7px 11px;border-bottom:1px solid rgba(255,255,255,.055)}
+    .item:last-child{border-bottom:0}
+    .time{color:var(--muted);margin-right:6px}
+    .level-error{color:var(--bad)}.level-warn{color:var(--warn)}.level-info{color:#cfe3ff}
+    .empty{color:var(--muted);padding:10px 11px}
+    code{color:var(--blue)}
+  </style>
 </head>
 <body>
-<h3>🍪 Cookies</h3>
-<button id="refresh">刷新</button>
-<pre id="out">点击刷新获取 cookies...</pre>
-<script src="popup.js"></script>
+  <header>
+    <h1>🐾 YuzuLink</h1>
+    <div class="status-row"><span id="dot" class="dot"></span><span id="summary">Loading...</span></div>
+  </header>
+  <div class="toolbar">
+    <button id="refresh">Refresh</button>
+    <button id="reconnect">Reconnect WS</button>
+    <button id="clear">Clear Logs</button>
+  </div>
+  <main>
+    <section>
+      <h2>Connection</h2>
+      <div id="status" class="grid"></div>
+    </section>
+    <section>
+      <h2>Operation History</h2>
+      <div id="history" class="list"><div class="empty">No history yet.</div></div>
+    </section>
+    <section>
+      <h2>Live Logs</h2>
+      <div id="logs" class="list"><div class="empty">No logs yet.</div></div>
+    </section>
+  </main>
+  <script src="popup.js"></script>
 </body>
 </html>

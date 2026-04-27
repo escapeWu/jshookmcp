@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { LiveBrowserControlHandlers } from '@server/domains/live-browser-control/handlers';
+import type { ToolResponse } from '@server/types';
+
+function unwrapJsonResponse(response: ToolResponse): Record<string, unknown> {
+  const text = response.content.find((entry) => entry.type === 'text')?.text ?? '{}';
+  return JSON.parse(text) as Record<string, unknown>;
+}
 
 function jsonResponse(body: unknown, ok = true, status = 200): Response {
   return {
@@ -21,7 +27,7 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
       bridgeUrl: 'http://127.0.0.1:18766',
     });
 
-    const result = await handlers.handleStatus({});
+    const result = unwrapJsonResponse(await handlers.handleStatus({}));
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://127.0.0.1:18766/link',
@@ -41,12 +47,14 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
       bridgeUrl: 'http://bridge.local',
     });
 
-    const result = await handlers.handleNetworkMonitor({
-      action: 'start',
-      tabId: 42,
-      captureBodies: true,
-      maxBodyChars: 4096,
-    });
+    const result = unwrapJsonResponse(
+      await handlers.handleNetworkMonitor({
+        action: 'start',
+        tabId: 42,
+        captureBodies: true,
+        maxBodyChars: 4096,
+      }),
+    );
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://bridge.local/link',
@@ -67,7 +75,7 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
     const fetchMock = vi.fn();
     const handlers = new LiveBrowserControlHandlers({ fetchImpl: fetchMock });
 
-    const result = await handlers.handleNetworkMonitor({ action: 'explode' });
+    const result = unwrapJsonResponse(await handlers.handleNetworkMonitor({ action: 'explode' }));
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(result).toMatchObject({
@@ -82,7 +90,7 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
     };
     const handlers = new LiveBrowserControlHandlers({ bridgeServer });
 
-    const result = await handlers.handleStatus({});
+    const result = unwrapJsonResponse(await handlers.handleStatus({}));
 
     expect(bridgeServer.handleLinkCommand).toHaveBeenCalledWith({
       cmd: 'network_monitor',
@@ -91,10 +99,41 @@ describe('LiveBrowserControlHandlers phase-1 bridge adapter', () => {
     expect(result).toMatchObject({ success: true, status: 'ok', total_events: 7 });
   });
 
+  it('starts the in-process bridge servers when no external bridgeUrl is configured', async () => {
+    const bridgeServer = {
+      handleLinkCommand: vi.fn(),
+      startWsServer: vi.fn().mockResolvedValue(undefined),
+      startHttpServer: vi.fn().mockResolvedValue(undefined),
+    };
+    const handlers = new LiveBrowserControlHandlers({ bridgeServer });
+
+    await handlers.startBridgeServers();
+
+    expect(bridgeServer.startWsServer).toHaveBeenCalledOnce();
+    expect(bridgeServer.startHttpServer).toHaveBeenCalledOnce();
+  });
+
+  it('does not start in-process bridge servers when using an external bridgeUrl', async () => {
+    const bridgeServer = {
+      handleLinkCommand: vi.fn(),
+      startWsServer: vi.fn().mockResolvedValue(undefined),
+      startHttpServer: vi.fn().mockResolvedValue(undefined),
+    };
+    const handlers = new LiveBrowserControlHandlers({
+      bridgeServer,
+      bridgeUrl: 'http://127.0.0.1:18766',
+    });
+
+    await handlers.startBridgeServers();
+
+    expect(bridgeServer.startWsServer).not.toHaveBeenCalled();
+    expect(bridgeServer.startHttpServer).not.toHaveBeenCalled();
+  });
+
   it('returns the packaged Chrome extension path', async () => {
     const handlers = new LiveBrowserControlHandlers({});
 
-    const result = await handlers.handleExtensionPath({});
+    const result = unwrapJsonResponse(await handlers.handleExtensionPath({}));
 
     expect(result).toMatchObject({ success: true });
     expect(result.extensionPath).toEqual(

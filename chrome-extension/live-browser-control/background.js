@@ -1,7 +1,118 @@
 /* oxlint-disable */
-// background.js - Cookie + CDP Bridge
+// background.js - YuzuLink browser familiar
+const DASHBOARD_MAX_LOGS = 200;
+const DASHBOARD_MAX_HISTORY = 120;
+const dashboardState = {
+  startedAt: Date.now(),
+  wsUrl: 'ws://127.0.0.1:18765',
+  wsState: 'initializing',
+  lastConnectAttemptAt: null,
+  connectedAt: null,
+  disconnectedAt: null,
+  reconnects: 0,
+  lastError: null,
+  lastTabsCount: 0,
+  lastTabsUpdateAt: null,
+  logs: [],
+  history: [],
+};
+
+function wsStateName(state) {
+  if (state === WebSocket.CONNECTING) return 'connecting';
+  if (state === WebSocket.OPEN) return 'connected';
+  if (state === WebSocket.CLOSING) return 'closing';
+  if (state === WebSocket.CLOSED) return 'closed';
+  return dashboardState.wsState || 'unknown';
+}
+
+function safeStringify(value) {
+  if (typeof value === 'string') return value;
+  if (value instanceof Error) return value.stack || value.message;
+  try {
+    return JSON.stringify(value);
+  } catch (_) {
+    return String(value);
+  }
+}
+
+function trimRing(list, max) {
+  if (list.length > max) list.splice(0, list.length - max);
+}
+
+function dashboardBroadcast(kind, payload) {
+  chrome.runtime.sendMessage({ cmd: 'dashboard_update', kind, payload }).catch(() => {});
+}
+
+function dashboardLog(level, ...args) {
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    ts: Date.now(),
+    level,
+    message: args.map(safeStringify).join(' '),
+  };
+  dashboardState.logs.push(entry);
+  trimRing(dashboardState.logs, DASHBOARD_MAX_LOGS);
+  dashboardBroadcast('log', entry);
+}
+
+function dashboardHistory(action, detail = {}) {
+  const entry = {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    ts: Date.now(),
+    action,
+    detail,
+  };
+  dashboardState.history.push(entry);
+  trimRing(dashboardState.history, DASHBOARD_MAX_HISTORY);
+  dashboardBroadcast('history', entry);
+}
+
+function dashboardSetStatus(patch) {
+  Object.assign(dashboardState, patch);
+  dashboardBroadcast('status', dashboardSnapshot().status);
+}
+
+function dashboardSnapshot() {
+  const runtimeWsState = ws ? wsStateName(ws.readyState) : dashboardState.wsState;
+  return {
+    status: {
+      startedAt: dashboardState.startedAt,
+      wsUrl: dashboardState.wsUrl,
+      wsState: runtimeWsState,
+      lastConnectAttemptAt: dashboardState.lastConnectAttemptAt,
+      connectedAt: dashboardState.connectedAt,
+      disconnectedAt: dashboardState.disconnectedAt,
+      reconnects: dashboardState.reconnects,
+      lastError: dashboardState.lastError,
+      lastTabsCount: dashboardState.lastTabsCount,
+      lastTabsUpdateAt: dashboardState.lastTabsUpdateAt,
+      networkMonitorCount: networkMonitors?.size ?? 0,
+    },
+    logs: [...dashboardState.logs],
+    history: [...dashboardState.history],
+  };
+}
+
+const originalConsole = {
+  log: console.log.bind(console),
+  warn: console.warn.bind(console),
+  error: console.error.bind(console),
+};
+console.log = (...args) => {
+  originalConsole.log(...args);
+  dashboardLog('info', ...args);
+};
+console.warn = (...args) => {
+  originalConsole.warn(...args);
+  dashboardLog('warn', ...args);
+};
+console.error = (...args) => {
+  originalConsole.error(...args);
+  dashboardLog('error', ...args);
+};
+
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('CDP Bridge installed');
+  console.log('YuzuLink installed');
   // Strip CSP headers to allow eval/inline scripts
   chrome.declarativeNetRequest.updateDynamicRules({
     removeRuleIds: [9999],
@@ -23,6 +134,24 @@ chrome.runtime.onInstalled.addListener(() => {
 });
 
 async function handleExtMessage(msg, sender) {
+  if (msg.cmd === 'dashboard_status') return { ok: true, data: dashboardSnapshot() };
+  if (msg.cmd === 'dashboard_clear') {
+    dashboardState.logs = [];
+    dashboardState.history = [];
+    dashboardSetStatus({ lastError: null });
+    dashboardHistory('dashboard.clear');
+    return { ok: true, data: dashboardSnapshot() };
+  }
+  if (msg.cmd === 'dashboard_reconnect') {
+    dashboardHistory('dashboard.reconnect');
+    try {
+      if (ws) ws.close();
+    } catch (_) {}
+    ws = null;
+    connectWS();
+    return { ok: true, data: dashboardSnapshot() };
+  }
+  dashboardHistory('runtime.message', { cmd: msg.cmd, tabId: msg.tabId ?? sender.tab?.id ?? null });
   if (msg.cmd === 'cookies') return await handleCookies(msg, sender);
   if (msg.cmd === 'cdp') return await handleCDP(msg, sender);
   if (msg.cmd === 'network_monitor') return await handleNetworkMonitor(msg, sender);
@@ -198,6 +327,7 @@ function isNetworkMonitorActive(tabId) {
 }
 
 function sendNetworkEvent(tabId, event, params, extra = {}) {
+  dashboardHistory('network.event', { tabId: Number(tabId), event });
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   try {
     ws.send(
@@ -211,7 +341,7 @@ function sendNetworkEvent(tabId, event, params, extra = {}) {
       }),
     );
   } catch (e) {
-    console.warn('[TMWD-NET] failed to send event', e);
+    console.warn('[YuzuLink-NET] failed to send event', e);
   }
 }
 
@@ -426,7 +556,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === 'tmwd-ws-probe') {
     if (ws && ws.readyState <= 1) return; // Already connected/connecting
     if (await isServerAlive()) {
-      console.log('[TMWD-WS] Server detected, connecting...');
+      console.log('[YuzuLink-WS] Server detected, connecting...');
       connectWS();
     } else {
       scheduleProbe(); // Server not up, keep probing
@@ -436,7 +566,8 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 
 async function handleWsExec(data) {
   const tabId = data.tabId;
-  console.log('[TMWD-WS] Exec request', data.id, 'on tab', tabId);
+  dashboardHistory('ws.exec', { id: data.id, tabId });
+  console.log('[YuzuLink-WS] Exec request', data.id, 'on tab', tabId);
   ws.send(JSON.stringify({ type: 'ack', id: data.id }));
   if (!tabId) {
     ws.send(JSON.stringify({ type: 'error', id: data.id, error: 'No tabId provided' }));
@@ -459,7 +590,7 @@ async function handleWsExec(data) {
       });
       res = result[0]?.result;
       if (res === null || res === undefined) {
-        console.log('[TMWD-WS] executeScript returned null/undefined, treating as CSP issue');
+        console.log('[YuzuLink-WS] executeScript returned null/undefined, treating as CSP issue');
         res = {
           ok: false,
           error: {
@@ -471,7 +602,7 @@ async function handleWsExec(data) {
         };
       }
     } catch (e) {
-      console.log('[TMWD-WS] scripting.executeScript failed:', e.message);
+      console.log('[YuzuLink-WS] scripting.executeScript failed:', e.message);
       res = {
         ok: false,
         error: { name: e.name || 'Error', message: e.message || String(e), stack: e.stack || '' },
@@ -480,7 +611,7 @@ async function handleWsExec(data) {
     }
     // CDP fallback for CSP-restricted pages
     if (res && !res.ok && res.csp) {
-      console.log('[TMWD-WS] CDP fallback for tab', tabId);
+      console.log('[YuzuLink-WS] CDP fallback for tab', tabId);
       const wrappedCode = buildCdpScript(data.code);
       try {
         await chrome.debugger.attach({ tabId }, '1.3');
@@ -518,8 +649,15 @@ async function handleWsExec(data) {
       } catch (_) {}
     }
     if (res?.ok) {
+      dashboardHistory('ws.exec.result', { id: data.id, tabId, ok: true, newTabs: newTabs.length });
       ws.send(JSON.stringify({ type: 'result', id: data.id, result: res.data, newTabs }));
     } else {
+      dashboardHistory('ws.exec.result', {
+        id: data.id,
+        tabId,
+        ok: false,
+        newTabs: newTabs.length,
+      });
       console.log(res);
       ws.send(
         JSON.stringify({
@@ -546,17 +684,22 @@ async function handleWsExec(data) {
 function connectWS() {
   if (ws && ws.readyState <= 1) return; // CONNECTING or OPEN
   ws = null;
-  console.log('[TMWD-WS] Connecting to', WS_URL);
+  dashboardSetStatus({ wsState: 'connecting', lastConnectAttemptAt: Date.now(), wsUrl: WS_URL });
+  dashboardHistory('ws.connect_attempt', { url: WS_URL });
+  console.log('[YuzuLink-WS] Connecting to', WS_URL);
   try {
     ws = new WebSocket(WS_URL);
   } catch (e) {
-    console.error('[TMWD-WS] Constructor error:', e);
+    console.error('[YuzuLink-WS] Constructor error:', e);
+    dashboardSetStatus({ wsState: 'error', lastError: e.message || String(e) });
     ws = null;
     scheduleProbe();
     return;
   }
   ws.onopen = async () => {
-    console.log('[TMWD-WS] Connected!');
+    dashboardSetStatus({ wsState: 'connected', connectedAt: Date.now(), lastError: null });
+    dashboardHistory('ws.connected', { url: WS_URL });
+    console.log('[YuzuLink-WS] Connected!');
     scheduleKeepalive(); // Keep SW alive while connected
     const tabs = (await chrome.tabs.query({})).filter((t) => isScriptable(t.url));
     ws.send(
@@ -565,7 +708,9 @@ function connectWS() {
         tabs: tabs.map((t) => ({ id: t.id, url: t.url, title: t.title })),
       }),
     );
-    console.log('[TMWD-WS] Sent ext_ready with', tabs.length, 'tabs');
+    dashboardSetStatus({ lastTabsCount: tabs.length, lastTabsUpdateAt: Date.now() });
+    dashboardHistory('tabs.ext_ready', { count: tabs.length });
+    console.log('[YuzuLink-WS] Sent ext_ready with', tabs.length, 'tabs');
   };
   ws.onmessage = async (event) => {
     try {
@@ -612,16 +757,25 @@ function connectWS() {
         }
       }
     } catch (e) {
-      console.error('[TMWD-WS] message parse error', e);
+      dashboardSetStatus({ lastError: e.message || String(e) });
+      console.error('[YuzuLink-WS] message parse error', e);
     }
   };
   ws.onclose = () => {
-    console.log('[TMWD-WS] Disconnected');
+    dashboardSetStatus({
+      wsState: 'disconnected',
+      disconnectedAt: Date.now(),
+      reconnects: dashboardState.reconnects + 1,
+    });
+    dashboardHistory('ws.disconnected');
+    console.log('[YuzuLink-WS] Disconnected');
     ws = null;
     scheduleProbe();
   };
   ws.onerror = (e) => {
-    console.error('[TMWD-WS] Error:', e);
+    dashboardSetStatus({ wsState: 'error', lastError: safeStringify(e) });
+    dashboardHistory('ws.error', { error: safeStringify(e) });
+    console.error('[YuzuLink-WS] Error:', e);
     // onclose will fire after this, which triggers reconnect
   };
 }
@@ -637,6 +791,8 @@ async function sendTabsUpdate() {
   const tabs = (await chrome.tabs.query({})).filter(
     (t) => isScriptable(t.url) && !/streamlit/i.test(t.title),
   );
+  dashboardSetStatus({ lastTabsCount: tabs.length, lastTabsUpdateAt: Date.now() });
+  dashboardHistory('tabs.update', { count: tabs.length });
   ws.send(
     JSON.stringify({
       type: 'tabs_update',

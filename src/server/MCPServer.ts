@@ -444,17 +444,17 @@ export class MCPServer implements MCPServerContext {
       try {
         const mcpLevel =
           level === 'warn'
-            ? 'Warning'
+            ? 'warning'
             : level === 'error'
-              ? 'Error'
+              ? 'error'
               : level === 'debug'
-                ? 'Debug'
-                : 'Info';
+                ? 'debug'
+                : 'info';
 
         const data = args.length > 0 ? ' ' + JSON.stringify(args) : '';
         void this.server.server
           .sendLoggingMessage({
-            level: mcpLevel as never,
+            level: mcpLevel,
             data: `${message}${data}`,
             logger: 'jshookmcp',
           })
